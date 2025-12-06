@@ -9,22 +9,18 @@ from fastmcp import FastMCP
 
 from mcp_server.config.settings import config
 from mcp_server.schemas import (
-    AnswerWithCitations,
     MarketNews,
     PerformanceAnalytics,
     PredictionOutput,
     Prices,
     Sentiment,
-    TextProfile,
     TrainModelResult,
 )
-from mcp_server.tools.corpus_answer import corpus_answer
 from mcp_server.tools.fetch_news import fetch_news
 from mcp_server.tools.fetch_prices import fetch_prices
 from mcp_server.tools.news_sentiment import aggregate_sentiment
 from mcp_server.tools.performance_analytics import analyze_outperformance
 from mcp_server.tools.predict_return import predict_price
-from mcp_server.tools.text_profile import text_profile
 from mcp_server.tools.train_model import train_model
 from mcp_server.tools.vector_search import search_news
 
@@ -32,34 +28,6 @@ from mcp_server.tools.vector_search import search_news
 mcp = FastMCP(name=config.app_name, instructions=config.app_instructions)
 
 DB_PATH = Path(__file__).parent.parent.parent / "data" / "market_news.db"
-
-
-@mcp.tool
-def corpus_answer_tool(query: str) -> AnswerWithCitations:
-    """Answer a question using the local corpus with citations.
-
-    Args:
-        query: The question or search query
-
-    Returns:
-        AnswerWithCitations: Answer with supporting source documents
-    """
-    return corpus_answer(query)
-
-
-@mcp.tool
-def text_profile_tool(text_or_doc_id: str) -> TextProfile:
-    """Compute text analytics for a document or raw text.
-
-    Args:
-        text_or_doc_id: Either a document ID (filename) or raw text to analyze
-
-    Returns:
-        TextProfile: Complete text analytics profile including readability,
-                     sentiment, keywords, and linguistic features
-    """
-    return text_profile(text_or_doc_id)
-
 
 @mcp.tool
 def fetch_market_news(tickers: list[str], end_date: str, num_days: int) -> MarketNews:
