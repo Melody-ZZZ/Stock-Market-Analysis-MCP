@@ -1,0 +1,34 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6335:6333"
+      - "6336:6334"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    restart: unless-stopped
+
+  2025-autumn-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/project
+    ports:
+      - "8000:8000"
+    environment:
+      REPO_ROOT: /project
+      PYTHONPATH: /project/src
+      # Suppress warnings
+      PYTHONWARNINGS: ignore::UserWarning:pydantic._internal._generate_schema
+      # OpenAI API configuration
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    shm_size: '16gb'
+    depends_on:
+      - qdrant
+    # At least one of stdin_open or tty is required to make devcontainer work
+    stdin_open: true
+    tty: true
+
+volumes:
+  qdrant_storage:

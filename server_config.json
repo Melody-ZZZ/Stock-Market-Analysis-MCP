@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "research": {
+      "command": "python",
+      "args": ["src/mcp_server/research_server.py"],
+      "env": {
+        "PYTHONPATH": "/app"
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+# Chatbot Dockerfile
+FROM python:3.11-slim
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install uv
+ARG uv=/root/.local/bin/uv
+ADD https://astral.sh/uv/install.sh /install.sh
+RUN chmod +x /install.sh && /install.sh && rm /install.sh
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements and install dependencies
+COPY requirements-chatbot.txt ./
+RUN $uv pip install --no-cache-dir -r requirements-chatbot.txt --system
+
+# Copy source code and configuration files
+COPY src/ ./src/
+COPY server_config.json ./
+
+# Create data directory for papers
+RUN mkdir -p /app/data/sample_papers
+
+# Create non-root user
+RUN useradd --create-home --shell /bin/bash app \
+    && cp /root/.local/bin/uv /usr/local/bin/ \
+    && chown -R app:app /app
+USER app
+
+# Run the chatbot
+CMD ["python", "src/mcp_chatbot.py"]
