@@ -21,7 +21,7 @@ class MarketNewsArticle(BaseModel):
     title: str = Field(..., description="The title of the news article")
     summary: str = Field(..., description="The summary of the news article")
     link: str = Field(..., description="The url to the original news article")
-    published: datetime = Field(..., description="When the news artiled is published")
+    published: datetime = Field(..., description="When the news article is published")
     fetched_at: datetime = Field(
         ..., description="When the news article is fetched from the API"
     )
@@ -31,7 +31,7 @@ class MarketNewsArticle(BaseModel):
 
 
 class MarketNews(BaseModel):
-    """A list of MarketNewArticle items"""
+    """A list of MarketNewsArticle items"""
 
     news: list[MarketNewsArticle] = []
 
@@ -142,6 +142,8 @@ class TrainModelResult(BaseModel):
     params: dict
     ins_rmse: float
     oos_rmse: float
+    ins_acc: float
+    oos_acc: float
 
 
 class PredictionOutput(BaseModel):
@@ -151,4 +153,5 @@ class PredictionOutput(BaseModel):
     last_close: float
     predicted_return: float
     predicted_price: float
+    signal: float
     prediction_time: str

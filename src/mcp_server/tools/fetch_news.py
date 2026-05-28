@@ -104,7 +104,7 @@ def fetch_news(
     df.sort_values(["ticker", "published"], ascending=[True, False])
     df.reset_index(drop=True)
 
-    store_news(df)
+    store_news(df, clear_db=False)
     news = MarketNews(news=[MarketNewsArticle(**row) for row in all_rows])
 
     return news

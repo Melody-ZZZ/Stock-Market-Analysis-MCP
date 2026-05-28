@@ -16,10 +16,10 @@ from mcp_server.schemas import TrainModelResult
 
 MODEL_PATH = Path(__file__).parent.parent.parent.parent / "models"
 DB_PATH = Path(__file__).parent.parent.parent.parent / "data" / "market_news.db"
-
+threshold = 0.005
 
 def train_model(
-    ticker: str, n_estimators: int = 300, max_depth: int = 8
+    ticker: str, n_estimators: int = 100, max_depth: int = 8
 ) -> TrainModelResult:
     """Train a price prediction model using sentiment + price history."""
     conn = sqlite3.connect(DB_PATH)
@@ -80,7 +80,7 @@ def train_model(
 
     # Target: next-day return
     df["next_day_return"] = df.groupby("ticker")["daily_return"].shift(-1)
-    #df["target"] = (df["next_day_return"] > threshold).astype(int)
+    df["target"] = (df["next_day_return"] > threshold).astype(int)
 
     # Drop rows with NaNs due to lags
     df = df.dropna()  # noqa: PD901
@@ -108,30 +108,39 @@ def train_model(
 
     X = df[feature_cols]
     y = df["next_day_return"]
-    #y = df["target"]
+    t = df["target"]
 
     # Train-test split
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, shuffle=True, random_state=42
+    X_train, X_test, y_train, y_test, t_train, t_test = train_test_split(
+        X, y, t, test_size=0.2, shuffle=False, random_state=42
     )
 
     # Model
     model = RandomForestRegressor(n_estimators=n_estimators, max_depth=max_depth)
-    #model = RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth)
+    model_c = RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth, class_weight={0: 1, 1: 5})
 
     model.fit(X_train, y_train)
+    model_c.fit(X_train, t_train)
 
     # Evaluate Model Performance
     y_ins = model.predict(X_train)
     y_oos = model.predict(X_test)
+    t_ins = model_c.predict(X_train)
+    t_oos = model_c.predict(X_test)
+
     ins_rmse = np.sqrt(mean_squared_error(y_train, y_ins))
     oos_rmse = np.sqrt(mean_squared_error(y_test, y_oos))
-    # ins_acc = np.sum(y_ins==y_train)/len(y_train)
-    # oos_acc = np.sum(y_oos==y_test)/len(y_test)
+    ins_acc = np.sum(t_ins==t_train)/len(t_train)
+    oos_acc = np.sum(t_oos==t_test)/len(t_test)
+
+    # Train with full data
+    model.fit(X, y)
+    model_c.fit(X, t)
 
     # Save model
     Path.mkdir(Path(MODEL_PATH), exist_ok=True)
     joblib.dump(model, f"{MODEL_PATH}/{ticker}_model.pkl")
+    joblib.dump(model_c, f"{MODEL_PATH}/{ticker}_model_c.pkl")
 
     return TrainModelResult(
         status="success",
@@ -140,13 +149,6 @@ def train_model(
         params={"n_estimators": n_estimators, "max_depth": max_depth},
         ins_rmse=ins_rmse,
         oos_rmse=oos_rmse,
+        ins_acc=ins_acc,
+        oos_acc=oos_acc
     )
-
-    # return TrainModelResult(
-    #     status="success",
-    #     n_samples=len(df),
-    #     features=feature_cols,
-    #     params={"n_estimators": n_estimators, "max_depth": max_depth},
-    #     ins_rmse=ins_acc,
-    #     oos_rmse=oos_acc,
-    # ), y_train, y_ins

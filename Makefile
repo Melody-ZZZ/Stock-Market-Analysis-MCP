@@ -8,7 +8,7 @@ current_dir := $(notdir $(patsubst %/,%,$(dir $(mkfile_path))))
 current_abs_path := $(subst Makefile,,$(mkfile_path))
 
 # PROJECT_NAME
-project_name := "2025-autumn-mcp"
+project_name := "market-news-mcp"
 project_dir := "$(current_abs_path)"
 
 # environment variables (optional - .env may not exist)
@@ -37,7 +37,7 @@ stop-services: ## Stop Qdrant service without deleting volumes
 clear-db: build-only ## Clear all collections from Qdrant database
 	docker compose run --rm $(mount_data) $(project_name) uv run python -m mcp_server.scripts.clear_vector_db --all
 
-load-db: build-only ## Load sample papers into Qdrant vector database
+load-db: build-only ## Load news articles into Qdrant vector database
 	docker compose run --rm $(mount_data) $(project_name) uv run python -m mcp_server.scripts.load_vector_db
 
 test-search: build-only ## Test vector search functionality
@@ -70,13 +70,13 @@ help: ## Show this help message
 	@echo "  clear-db          Clear all collections from Qdrant database"
 	@echo "  devcontainer      Build and prepare devcontainer for VS Code/Cursor"
 	@echo "  help              Show this help message"
-	@echo "  load-db           Load sample papers into Qdrant vector database"
+	@echo "  load-db           Load news articles into Qdrant vector database"
 	@echo "  run-chatbot       Run chatbot with volume mapping (papers persist on host)"
 	@echo "  run-interactive   Run interactive bash session in container"
 	@echo "  run-services      Start Qdrant service in detached mode"
 	@echo "  stop-services     Stop Qdrant service without deleting volumes"
 	@echo "  test              Run all tests with pytest"
-	@echo "  test-search       Test vector search functionality"
+	@echo "  test-search       Test Qdrant vector search"
 	@echo ""
 	@echo "Optional environment variables (.env file):"
 	@echo "  DATA_DIR - Custom data directory path (defaults to ./data)"
@@ -84,14 +84,11 @@ help: ## Show this help message
 	@echo ""
 	@echo "Quick start:"
 	@echo "  1. make run-services    # Start Qdrant"
-	@echo "  2. make load-db         # Load sample papers"
-	@echo "  3. make test-search     # Test vector search"
+	@echo "  2. make load-db         # Load news into vector DB"
+	@echo "  3. make test            # Run all tests"
 	@echo ""
 	@echo "Chatbot usage:"
-	@echo "  1. make run-chatbot              # Run chatbot (papers persist on host)"
-	@echo "  2. Use /prompts to list available prompts"
-	@echo "  3. Use /prompt <name> <args> to execute prompts"
-	@echo "  4. Papers are automatically saved to ./data/sample_papers on your host"
+	@echo "  1. make run-chatbot     # Run the MCP chatbot client"
 	@echo ""
 
 

@@ -108,6 +108,7 @@ def predict_price(ticker: str) -> PredictionOutput:
 
     try:
         model = joblib.load(f"{MODEL_PATH}/{ticker}_model.pkl")
+        model_c = joblib.load(f"{MODEL_PATH}/{ticker}_model_c.pkl")
     except Exception as e:
         raise RuntimeError("Model not trained yet. Run train_model first.") from e
 
@@ -119,6 +120,7 @@ def predict_price(ticker: str) -> PredictionOutput:
 
     # Perform prediction
     pred_return = float(model.predict(X)[0])
+    signal = float(model_c.predict(X)[0])
 
     # Compute predicted next-day price
     last_close = float(last_row["close"].iloc[0])
@@ -129,6 +131,7 @@ def predict_price(ticker: str) -> PredictionOutput:
         last_close=last_close,
         predicted_return=pred_return,
         predicted_price=next_price,
+        signal=signal,
         prediction_time=datetime.utcnow().isoformat(),
     )
 

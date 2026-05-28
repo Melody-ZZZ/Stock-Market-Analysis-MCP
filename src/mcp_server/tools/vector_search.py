@@ -31,7 +31,7 @@ def search_news(query: str, top_k: int = 5, return_nodes: bool = False) -> str:
         results.append(f"Score: {node.score:.3f}")
         results.append(f"Title: {node.metadata.get('title', 'Unknown')}")
         results.append(f"Summary: {node.text}")
-        results.append(f"Link to full ariticle: {node.metadata.get('link')}")
+        results.append(f"Link to full article: {node.metadata.get('link')}")
         results.append("")
 
     return "\n".join(results)

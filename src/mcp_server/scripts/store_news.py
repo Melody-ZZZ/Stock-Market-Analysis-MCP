@@ -8,23 +8,24 @@ import pandas as pd
 DB_PATH = Path(__file__).parent.parent.parent.parent / "data" / "market_news.db"
 
 
-def init_db(db_path: str = DB_PATH) -> None:
+def init_db(db_path: str = DB_PATH, clear_db: bool = True) -> None:
     """Initialize the SQLite database and news_articles table."""
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
     # Clear DB
-    cursor.execute("""
-        SELECT name FROM sqlite_master
-        WHERE type='table' AND name NOT LIKE 'sqlite_%';
-    """)
+    if clear_db:
+        cursor.execute("""
+            SELECT name FROM sqlite_master
+            WHERE type='table' AND name NOT LIKE 'sqlite_%';
+        """)
 
-    tables = cursor.fetchall()
+        tables = cursor.fetchall()
 
-    for (table,) in tables:
-        cursor.execute(f"DROP TABLE IF EXISTS {table};")
+        for (table,) in tables:
+            cursor.execute(f"DROP TABLE IF EXISTS {table};")
 
-    conn.commit()
+        conn.commit()
 
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS news_articles (
@@ -44,13 +45,15 @@ def init_db(db_path: str = DB_PATH) -> None:
     conn.close()
 
 
-def store_news(df: pd.DataFrame, db_path: str = DB_PATH) -> None:
+def store_news(df: pd.DataFrame, db_path: str = DB_PATH, clear_db: bool = True) -> None:
     """Store a DataFrame of news articles into SQLite database.
 
     Args:
         df : pd.DataFrame
         Must contain columns: ['ticker','source','title','summary','link','published','fetched_at','sentiment']
         db_path : str
+        clear_db : bool
+        Whether to clear the db or not before storing new data
         Path to SQLite database.
     """
     if df.empty:
@@ -77,7 +80,7 @@ def store_news(df: pd.DataFrame, db_path: str = DB_PATH) -> None:
     df["sentiment"] = df["sentiment"].where(pd.notna(df["sentiment"]), None)
 
     # Connect to DB
-    init_db()
+    init_db(db_path=db_path, clear_db=clear_db)
     conn = sqlite3.connect(db_path)
 
     try:

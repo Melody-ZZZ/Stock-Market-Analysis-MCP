@@ -1,182 +1,190 @@
 # Market News MCP Server
 
-## Project Overview
+An [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server for financial market analysis. It exposes a suite of tools that let AI assistants fetch news, analyze sentiment, retrieve prices, and predict next-day stock returns — all through a standard MCP interface.
 
-This project provides a Model Context Protocol (MCP) server for financial market analysis. It offers a suite of tools to fetch market news, analyze sentiment, retrieve stock prices, and explore correlations between news sentiment and price movements. The server is designed to be consumed by MCP-aware clients, including AI assistants, to augment financial analysis workflows.
+## Architecture
 
-The system leverages a combination of a traditional SQLite database for storing news articles and a Qdrant vector database for powerful semantic search capabilities. It is containerized with Docker for easy deployment and consistent environments.
-
-## Features & Tools
-
-The MCP server exposes the following tools for analysis:
-
-- **`fetch_news`**: Fetches the latest market news from various sources.
-- **`fetch_prices`**: Retrieves historical and current stock prices for specified tickers.
-- **`news_sentiment`**: Analyzes the sentiment of news articles to gauge market mood.
-- **`sentiment_price`**: Investigates the relationship between news sentiment and stock price changes.
-- **`performance_analytics`**: Calculates key performance indicators and analytics for financial instruments.
-- **`predict_return`**: Uses a model to predict potential stock returns based on available data.
-- **`vector_search`**: Performs semantic search over the news corpus to find articles related to a specific query, powered by Qdrant.
-
-## Project Structure
+The server combines two storage layers:
+- **SQLite** (`data/market_news.db`) — stores fetched news articles and computed sentiment/price tables
+- **Qdrant** (`data/qdrant_db/`) — vector database for semantic search over news text, powered by OpenAI embeddings
 
 ```
 .
 ├── data/
-│   ├── market_news.db       # SQLite database for storing news articles
-│   └── qdrant_db/           # Qdrant vector database for semantic search
+│   ├── market_news.db       # SQLite: news, prices, and sentiment tables
+│   └── qdrant_db/           # Qdrant: vector store for semantic search
+├── models/                  # Trained Random Forest models (per ticker)
 ├── src/
-│   ├── mcp_chatbot.py       # Example chatbot client for interacting with the server
-│   └── mcp_server/          # MCP server implementation
+│   ├── mcp_chatbot.py       # Example chatbot client
+│   └── mcp_server/
 │       ├── config/
-│       │   └── settings.py    # Application settings
-│       ├── scripts/           # Helper scripts for database management
-│       │   ├── load_vector_db.py # Loads data into Qdrant
-│       │   └── store_news.py     # Stores fetched news into SQLite
-│       ├── tools/             # MCP tools for financial analysis
-│       │   ├── corpus_answer.py
-│       │   ├── fetch_news.py
-│       │   ├── fetch_prices.py
-│       │   ├── news_sentiment.py
-│       │   ├── performance_analytics.py
-│       │   ├── predict_return.py
-│       │   ├── sentiment_price.py
-│       │   ├── text_profile.py
-│       │   └── vector_search.py
-│       ├── server.py          # Main FastMCP server application
-│       ├── schemas.py         # Pydantic models for tool inputs/outputs
-│       └── utils.py           # Utility functions
+│       │   └── settings.py  # App settings (name, host, port)
+│       ├── scripts/
+│       │   ├── load_vector_db.py  # Embeds news articles into Qdrant
+│       │   └── store_news.py      # Writes fetched news into SQLite
+│       ├── tools/
+│       │   ├── fetch_news.py           # MarketAux API → SQLite
+│       │   ├── fetch_prices.py         # yfinance → SQLite
+│       │   ├── news_sentiment.py       # Daily sentiment aggregation
+│       │   ├── performance_analytics.py # Sentiment + abnormal return vs SPY
+│       │   ├── predict_return.py       # Inference with trained model
+│       │   ├── train_model.py          # Random Forest training
+│       │   └── vector_search.py        # Qdrant semantic search
+│       ├── server.py    # FastMCP server — tool registration
+│       ├── schemas.py   # Pydantic I/O schemas
+│       └── utils.py     # Qdrant / embedding helpers
 ├── tests/
-│   ├── manual_server_test.py # Script for manual end-to-end testing
-│   └── mcp_server/          # Pytest tests for MCP tools
-├── docker-compose.yaml      # Docker services definition (e.g., Qdrant)
-├── Dockerfile               # Main application Dockerfile
-├── Makefile                 # Project automation commands (build, test, run)
-├── pyproject.toml           # Python dependencies (managed by uv)
-└── README.md
+│   ├── manual_server_test.py       # End-to-end manual test script
+│   └── mcp_server/                 # pytest test suite
+├── docker-compose.yaml  # App + Qdrant service definitions
+├── Dockerfile           # Main application image
+├── Makefile             # Project automation commands
+└── pyproject.toml       # Dependencies (managed by uv)
+```
+
+## Tools
+
+| Tool | Description |
+|------|-------------|
+| `fetch_market_news` | Fetches news for a list of tickers over a date range via the [MarketAux API](https://www.marketaux.com/) and stores results in SQLite |
+| `fetch_market_prices` | Retrieves OHLCV price data via yfinance and stores it in SQLite |
+| `aggregate_sentiment_score` | Computes daily average sentiment per ticker from stored news |
+| `analyze_stock_performance` | Calculates abnormal return vs SPY and combines it with sentiment trends |
+| `train_prediction_model` | Trains a Random Forest regressor + classifier on sentiment/price features to predict next-day returns |
+| `predict_stock_return` | Runs inference with the trained model to predict next-day return and price |
+| `search_market_news` | Performs semantic search over stored news using Qdrant vector similarity |
+
+### Typical workflow
+
+```
+fetch_market_news → fetch_market_prices → aggregate_sentiment_score
+    → analyze_stock_performance
+    → train_prediction_model → predict_stock_return
 ```
 
 ## Quick Start
 
 ### Prerequisites
 
-Ensure you have the following installed on your host machine:
-- **Docker**: For running the application and services in containers.
-- **Make**: For using the simplified project commands.
-- **Node.js**: Required for the optional MCP Inspector testing tool.
+- **Docker** and **Docker Compose**
+- **Make**
+- **Node.js** (optional — for MCP Inspector)
 
-### Setup & Installation
+### 1. Configure environment
 
-1.  **Build the Docker Image**:
-    This command builds the main application image with all necessary dependencies.
-    ```bash
-    make build-only
-    ```
+Copy `.env.example` to `.env` and fill in your API keys:
 
-2.  **Run Dependent Services**:
-    This starts the Qdrant vector database service, which is required for semantic search.
-    ```bash
-    make run-services
-    ```
+```
+NEWS_API_KEY=<your MarketAux API key>
+OPENAI_API_KEY=<your OpenAI key, used for embeddings>
+ANTHROPIC_API_KEY=<your Anthropic key, used by the chatbot client>
+```
 
-3.  **Load Databases**:
-    This script populates the SQLite and Qdrant databases with initial news data.
-    ```bash
-    make load-db
-    ```
+### 2. Build and start services
 
-4.  **Run Tests**:
-    Verify that the setup is correct and all components are functioning as expected.
-    ```bash
-    make test
-    ```
+```bash
+make build-only      # Build the Docker image
+make run-services    # Start the Qdrant vector database
+```
 
-## Usage
+### 3. Load the vector database
 
-### Running the Server
+```bash
+make load-db         # Embed stored news articles into Qdrant
+```
 
-To start the MCP server, first enter an interactive shell inside the container:
+### 4. Run tests
+
+```bash
+make test
+```
+
+## Running the Server
+
+Start an interactive shell inside the container:
 
 ```bash
 make run-interactive
 ```
 
-Once inside the container's shell, run the server:
+Then run the server (STDIO transport, for use with MCP Inspector or Claude Desktop):
 
 ```bash
 uv run python -m mcp_server.server
 ```
 
-The server will now be running and ready to accept connections.
-
-### Interacting with the Server
-
-You can interact with the running server in several ways:
-
-1.  **Manual Test Script**:
-    Run the provided script to send predefined requests to the tools and see their outputs.
-    ```bash
-    # In a separate terminal, while the server is running
-    make run-interactive
-    uv run python tests/manual_server_test.py
-    ```
-
-2.  **MCP Inspector (Recommended)**:
-    Use the official MCP Inspector for a rich, interactive UI to explore and test tools.
-    - Start the server as described above.
-    - On your **host machine** (not in the container), run:
-      ```bash
-      npx @modelcontextprotocol/inspector
-      ```
-    - In the Inspector UI, connect to the server using the **STDIO** transport option with the command: `./run_mcp_server.sh`.
-
-### Development with VS Code/Cursor
-
-For an integrated development experience, you can use the provided devcontainer configuration:
+For HTTP transport:
 
 ```bash
-# Prepare the devcontainer
-make devcontainer
-
-# In VS Code/Cursor, use the Command Palette (Cmd/Ctrl+Shift+P)
-# and select "Dev Containers: Reopen in Container".
+uv run python -m mcp_server.server --http
 ```
 
-## Testing and Code Quality
+## Connecting to the Server
 
-### Running Tests
+### MCP Inspector
 
-To run the full suite of automated tests:
+```bash
+# On your host machine
+npx @modelcontextprotocol/inspector
+```
+
+In the Inspector UI, connect via **STDIO** transport with command: `./run_mcp_server.sh`
+
+### Claude Desktop / Claude Code
+
+Add to your MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "market-news": {
+      "command": "./run_mcp_server.sh"
+    }
+  }
+}
+```
+
+### Chatbot client
+
+```bash
+make run-chatbot
+```
+
+### VS Code / Cursor devcontainer
+
+```bash
+make devcontainer
+# Then: "Dev Containers: Reopen in Container" from the Command Palette
+```
+
+## Development
+
+### Running tests
+
 ```bash
 make test
-```
 
-To run a specific test file:
-```bash
-# Enter an interactive session first
+# Or run a specific file inside the container
 make run-interactive
-# Then run the test
 uv run pytest tests/mcp_server/test_fetch_news.py -v
 ```
 
-### Code Style
+### Linting and formatting
 
-We use [`ruff`](https://docs.astral.sh/ruff/) for linting and formatting, enforced by [`pre-commit`](https://pre-commit.com/). The checks run automatically before each commit.
+This project uses [`ruff`](https://docs.astral.sh/ruff/) enforced by [`pre-commit`](https://pre-commit.com/):
 
-To manually run the checks inside the container:
 ```bash
-# Install the pre-commit hooks
-pre-commit install
-
-# Run checks on all files
+pre-commit install        # Install hooks
 pre-commit run --all-files
+
+ruff check .              # Lint
+ruff format .             # Format
 ```
 
-You can also run `ruff` directly:
-```bash
-# Check for linting errors
-ruff check .
+## Environment Variables
 
-# Format code
-ruff format .
-```
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `NEWS_API_KEY` | Yes | [MarketAux](https://www.marketaux.com/) API key for fetching news |
+| `OPENAI_API_KEY` | Yes | OpenAI key for generating news embeddings |
+| `ANTHROPIC_API_KEY` | For chatbot | Anthropic key used by the MCP chatbot client |

@@ -12,9 +12,9 @@ DB_PATH = Path(__file__).parent.parent.parent / "data" / "market_news.db"
 
 def test_fetch_prices():
     """Test fetch_prices function"""
-    fetch_prices(["META"], "2025-10-26", "2025-12-05")
+    fetch_prices(["META"], "2025-12-17", "2025-12-19")
     conn = sqlite3.connect(DB_PATH)
     result = pd.read_sql("SELECT * FROM prices_daily", conn)
     conn.close()
 
-    print(result.head())
+    print(result.tail())

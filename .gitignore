@@ -1,0 +1,23 @@
+# Environment
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# macOS
+.DS_Store
+
+# Data & models (not committed — too large, contain API-fetched data)
+data/*.db
+data/qdrant_db/
+models/
+
+# IDE
+.idea/
+.vscode/

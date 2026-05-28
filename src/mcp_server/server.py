@@ -1,7 +1,4 @@
-"""Main MCP server application.
-
-This server exposes two tools for text analysis and document search.
-"""
+"""Main MCP server application."""
 
 from pathlib import Path
 
@@ -33,7 +30,7 @@ DB_PATH = Path(__file__).parent.parent.parent / "data" / "market_news.db"
 def fetch_market_news(tickers: list[str], end_date: str, num_days: int) -> MarketNews:
     """Fetch financial market news for the tickers mentioned for the past num_days, excluding the end date.
 
-    Fetch prices fot the tickers mentioned from the past num_days and store them in the database.
+    Fetch prices for the tickers mentioned from the past num_days and store them in the database.
 
     Args:
         tickers: a list of tickers
@@ -55,7 +52,7 @@ def fetch_market_prices(
 ) -> Prices:
     """Fetch prices for the tickers mentioned for the past num_days.
 
-    Fetch prices fot the tickers mentioned between start_date and end_date
+    Fetch prices for the tickers mentioned between start_date and end_date
     and store them in the database.
 
     Args:
@@ -114,7 +111,7 @@ def analyze_stock_performance(
     and aggregate_sentiment_score are used. Otherwise, it would not work.
 
     Returns:
-        PerformanceAnalytics: Stock performance documentaion for each ticker
+        PerformanceAnalytics: Stock performance documentation for each ticker
         including mean sentiment score, ticker return, and its performance compared to the index
     """
     return analyze_outperformance(start_date=start_date, end_date=end_date)
@@ -133,8 +130,8 @@ def train_prediction_model(
     and aggregate_sentiment_score are used for the specified ticker. Otherwise, it would not work.
 
     Returns:
-        TrainModelResult: Stock prediction model training documentaion for a ticker
-        including training status, number of days/samples used, features used, paramerters used,
+        TrainModelResult: Stock prediction model training documentation for a ticker
+        including training status, number of days/samples used, features used, parameters used,
         in-sample RMSE score, out-of-sample RMSE score
         (you can use both scores to see whether the model is over-fitting or not)
     """
@@ -149,7 +146,7 @@ def predict_stock_return(ticker: str) -> PredictionOutput:
     and train_prediction_model are used for the specified ticker. Otherwise, it would not work.
 
     Returns:
-        PredictionOutput: Stock Predcition documentation for a ticker
+        PredictionOutput: Stock Prediction documentation for a ticker
         including last close price, predicted return, predicted price, and prediction time
     """
     return predict_price(ticker=ticker)

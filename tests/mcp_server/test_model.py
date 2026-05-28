@@ -5,12 +5,14 @@ from mcp_server.tools.fetch_prices import fetch_prices
 from mcp_server.tools.news_sentiment import aggregate_sentiment
 from mcp_server.tools.train_model import train_model
 
+start_date = "2025-05-01"
+end_date = "2026-01-21"
 
 def get_data(ticker: str) -> None:
     """Get data in the databse"""
-    fetch_news(tickers=[ticker], end_date="2025-11-25", days=22)
-    fetch_prices(tickers=[ticker], start_date="2025-11-03", end_date="2025-11-25")
-    aggregate_sentiment(start_date="2025-11-03", end_date="2025-11-25")
+    fetch_news(tickers=[ticker], end_date=end_date, days=2)
+    fetch_prices(tickers=[ticker], start_date=start_date, end_date=end_date)
+    aggregate_sentiment()
 
 
 def test_train_model_creates_model_file():
@@ -22,8 +24,8 @@ def test_train_model_creates_model_file():
     """
     # Redirect model output into temp directory
 
-    # get_data(ticker="META")
+    get_data(ticker="META")
 
-    result = train_model(ticker="NVDA")
+    result = train_model(ticker="META", max_depth=6, n_estimators=100)
 
     print(result)
